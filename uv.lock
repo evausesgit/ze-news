@@ -57,6 +57,20 @@ wheels = [
 ]
 
 [[package]]
+name = "chatxdk"
+version = "0.8.4"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/fd/3a/dce312d9600f7ed31967d8219378ee41158cdfdc3534368b707a93545736/chatxdk-0.8.4-cp310-abi3-macosx_10_12_x86_64.whl", hash = "sha256:d7a7c76c69b57107071b4960e1caf8463607109928dbc697bf6b9cbde3ac6503", size = 4246255, upload-time = "2026-12-18T03:44:48.992Z" },
+    { url = "https://files.pythonhosted.org/packages/62/9a/f980e9dc771e4cb751d7c478a274f8256f359bbf892c5169a76db833e83c/chatxdk-0.8.4-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:1382451a6ce39e4837906455d8570bfb832d4c45e81f78eb7664bacf21d62d0e", size = 4009716, upload-time = "2026-12-18T03:44:50.968Z" },
+    { url = "https://files.pythonhosted.org/packages/55/80/b03f602ea2b7560b65e71cafe4fbd5e24b09ed9247e8ddc6f8ad1f98175e/chatxdk-0.8.4-cp310-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:d0c93852060f83d86389faba975798eaccb3eb3d318393dfc811f6d71139d10a", size = 4394536, upload-time = "2026-12-18T03:44:53.414Z" },
+    { url = "https://files.pythonhosted.org/packages/b1/3f/d11ca0764c1a44e5b1e2c960bdfbe3a266b17d840ad713f2f3d939929b3e/chatxdk-0.8.4-cp310-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:b76afa72fddaf11c456a9c0965c827e2609c57b6f2e0b0a1d290fdbef854832b", size = 4441972, upload-time = "2026-12-18T03:44:55.423Z" },
+    { url = "https://files.pythonhosted.org/packages/0d/09/78ec261aed84c8346a228e797d25ccb83b5bd2ea628b31e9ac0e588db1e7/chatxdk-0.8.4-cp310-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:6ad817234edf3c1e7b2638adbb6f3dcf7d2da8cc59b81bec216ed6a44e1fa07e", size = 4574534, upload-time = "2026-12-18T03:44:57.742Z" },
+    { url = "https://files.pythonhosted.org/packages/54/1c/463e88a9e4a6d09369a3f26a8d65c9c735cfcac6bd1a3cda675bc3734bd1/chatxdk-0.8.4-cp310-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:5d14432e075a40337f65df59ac662b393bb2ea23cc0294daa5e70dde106727f0", size = 4774357, upload-time = "2026-12-18T03:44:59.806Z" },
+    { url = "https://files.pythonhosted.org/packages/f1/bf/6dd16cdb384e2499bbe1b826575bdf752711ce17c8edb44769cb36d4ff6c/chatxdk-0.8.4-cp310-abi3-win_amd64.whl", hash = "sha256:8ba85af62365fa93bd7453f9a5f4198e520051851c19696be5ae7cc7e4b74005", size = 3844436, upload-time = "2026-12-18T03:45:01.793Z" },
+]
+
+[[package]]
 name = "click"
 version = "8.5.0"
 source = { registry = "https://pypi.org/simple" }
@@ -740,6 +754,7 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "alembic" },
+    { name = "chatxdk" },
     { name = "fastapi" },
     { name = "httpx" },
     { name = "psycopg", extra = ["binary"] },
@@ -759,6 +774,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "alembic", specifier = ">=1.14" },
+    { name = "chatxdk", specifier = ">=0.8.4" },
     { name = "fastapi", specifier = ">=0.115" },
     { name = "httpx", specifier = ">=0.28" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },

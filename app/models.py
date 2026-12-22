@@ -56,13 +56,42 @@ class Feed(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(200))
-    # @username, lien t.me ou identifiant numérique de la conversation Telegram.
+    # Référence de la conversation. Telegram : @username, lien t.me ou id
+    # numérique. X : préfixe « x: » — « x:@username » (DM avec cette personne)
+    # ou « x:* » (toute la messagerie X). Cf. `Feed.source`.
     telegram_chat: Mapped[str] = mapped_column(String(200), unique=True)
-    # Curseur d'ingestion : dernier message Telegram déjà lu.
+    # Curseur d'ingestion : dernier message déjà lu (id Telegram, ou id
+    # d'événement X — des snowflakes, croissants dans le temps).
     last_message_id: Mapped[int] = mapped_column(BigInteger, default=0)
     last_polled_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[dt.datetime] = mapped_column(
         DateTime(timezone=True), default=_now, server_default=func.now()
+    )
+
+    @property
+    def source(self) -> str:
+        """« x » pour un fil de messagerie X, « telegram » sinon."""
+        return "x" if self.telegram_chat.startswith("x:") else "telegram"
+
+
+class XCredential(Base):
+    """Jetons OAuth 2.0 X du compte lu (une seule ligne, id=1).
+
+    En base et pas en variable d'environnement : X fait tourner le jeton de
+    rafraîchissement à chaque usage, l'ancien devient invalide. `seed_hash`
+    (sha256 de X_REFRESH_TOKEN) détecte une nouvelle connexion faite avec
+    scripts/x_login : on repart alors du jeton de l'environnement.
+    """
+
+    __tablename__ = "x_credentials"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    seed_hash: Mapped[str] = mapped_column(String(64))
+    refresh_token: Mapped[str] = mapped_column(Text)
+    access_token: Mapped[str | None] = mapped_column(Text)
+    expires_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True), default=_now, onupdate=_now, server_default=func.now()
     )
 
 

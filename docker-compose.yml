@@ -2,6 +2,8 @@
 #   DB_PASSWORD              mot de passe PostgreSQL
 #   INTERNAL_API_TOKEN       jeton partagé proxy Next ↔ API (chaîne aléatoire longue)
 #   TELEGRAM_API_ID / TELEGRAM_API_HASH / TELEGRAM_SESSION   (worker uniquement)
+#   X_CLIENT_ID / X_CLIENT_SECRET / X_REFRESH_TOKEN / X_CHAT_PRIVATE_KEYS /
+#   X_CHAT_KEY_VERSION   (worker uniquement, optionnel : DM X, cf. scripts/x_login)
 #   NEXT_PUBLIC_FIREBASE_API_KEY / _AUTH_DOMAIN / _PROJECT_ID / _APP_ID
 #   ZENEWS_ALLOWED_EMAILS     (optionnel) liste blanche d'emails Google
 #   CODEX_HOME_HOST          dossier hôte de l'auth codex (défaut /home/geekette/.codex)
@@ -36,6 +38,13 @@ services:
       TELEGRAM_API_ID: ${TELEGRAM_API_ID}
       TELEGRAM_API_HASH: ${TELEGRAM_API_HASH}
       TELEGRAM_SESSION: ${TELEGRAM_SESSION}
+      X_CLIENT_ID: ${X_CLIENT_ID:-}
+      X_CLIENT_SECRET: ${X_CLIENT_SECRET:-}
+      X_REFRESH_TOKEN: ${X_REFRESH_TOKEN:-}
+      X_CHAT_PRIVATE_KEYS: ${X_CHAT_PRIVATE_KEYS:-}
+      X_CHAT_KEY_VERSION: ${X_CHAT_KEY_VERSION:-}
+      X_MAX_EVENTS_PER_POLL: ${X_MAX_EVENTS_PER_POLL:-500}
+      X_BACKFILL_DAYS: ${X_BACKFILL_DAYS:-30}
       POLL_INTERVAL_SECONDS: ${POLL_INTERVAL_SECONDS:-600}
       ENRICH_BATCH_SIZE: ${ENRICH_BATCH_SIZE:-20}
       ENRICH_MAX_AGE_DAYS: ${ENRICH_MAX_AGE_DAYS:-180}

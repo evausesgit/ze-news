@@ -1,10 +1,10 @@
-"""Boucle du worker : ingestion Telegram puis enrichissement Codex, en continu.
+"""Boucle du worker : ingestion Telegram et X, puis enrichissement Codex, en continu.
 
     python -m app.worker          # boucle infinie (service `worker` du compose)
     python -m app.worker --once   # un seul cycle (debug, cron)
 
-Les deux étapes sont indépendantes : si Telegram est en panne, on continue
-d'enrichir les liens déjà en attente, et inversement.
+Les étapes sont indépendantes : si Telegram ou X est en panne, on continue de
+lire l'autre et d'enrichir les liens déjà en attente.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from app.config import settings
 from app.db import SessionLocal
 from app.enrich import archive_old_pending, enrich_pending
 from app.telegram_ingest import ingest_all
+from app.x_ingest import ingest_x
 
 log = logging.getLogger("zenews.worker")
 
@@ -29,6 +30,14 @@ def run_cycle() -> None:
         except Exception:
             session.rollback()
             log.exception("ingestion Telegram en échec")
+    with SessionLocal() as session:
+        try:
+            n = ingest_x(session)
+            if n:
+                log.info("ingestion X : %d nouveau(x) partage(s)", n)
+        except Exception:
+            session.rollback()
+            log.exception("ingestion X en échec")
     with SessionLocal() as session:
         try:
             dormis = archive_old_pending(session)

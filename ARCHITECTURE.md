@@ -1,15 +1,15 @@
 # Ze News — architecture
 
-Les liens partagés dans une conversation Telegram (au départ : Yoann → Eva)
-deviennent une base de connaissances : chaque lien est lu, résumé (une phrase
+Les liens partagés dans une conversation Telegram (au départ : Yoann → Eva) ou
+reçus dans la messagerie X deviennent une base de connaissances : chaque lien est lu, résumé (une phrase
 factuelle puis une interprétation de quelques lignes, EN + FR) par **Codex**, classé sous un **label** et des **thèmes**, puis
 présenté en cartes swipables et cherchables. Multi-utilisateur dès la v1.
 
 ## Vue d'ensemble
 
 ```
-Telegram (compte utilisateur)                         navigateur
-      │ Telethon, toutes les 10 min                       │  Google (Firebase Auth)
+Telegram (compte utilisateur)   X (DM XChat, API officielle)   navigateur
+      │ Telethon, toutes les 10 min │ chatxdk, idem          │  Google (Firebase Auth)
       ▼                                                   ▼
 ┌──────────── worker ─────────────┐           ┌────── web (Next 16) ──────┐
 │ 1. ingestion : nouveaux messages │           │ proxy.ts : vérifie le JWT │
@@ -32,12 +32,13 @@ Seul `web` est exposé.
 | Table | Rôle |
 |---|---|
 | `users` | Compte Google (firebase_uid, email), langue par défaut des cartes (`en`) |
-| `feeds` | Une conversation Telegram surveillée + curseur `last_message_id` |
+| `feeds` | Une conversation surveillée + curseur `last_message_id`. Telegram : `telegram_chat` = @username / id ; X : préfixe `x:` (`x:@username` ou `x:*`) |
 | `feed_members` | Qui voit quel fil (`owner` / `member`) |
 | `links` | Le lien, dédoublonné par `canonical_url`, avec résumé EN/FR, label, statut (`pending`, `done`, `failed`, `dormant`) |
 | `link_themes` | Thèmes libres (minuscules, anglais), 1 à 4 par lien |
 | `shares` | Chaque apparition d'un lien dans un fil : message, expéditeur (initiales seulement, anonymisé), date |
 | `link_states` | État PAR utilisateur : `seen_at` (swipé) et `opened_at` (double-clic) |
+| `x_credentials` | Jetons OAuth 2.0 X (une ligne) : le refresh token tourne à chaque usage, donc il vit en base ; `seed_hash` détecte une reconnexion |
 
 Principe : le résumé est une connaissance **partagée** (calculée une fois),
 l'état de lecture est **personnel**. Un utilisateur ne voit que les liens des
@@ -50,6 +51,21 @@ fxtwitter.com = un seul `link`.
    (un bot ne peut pas lire une conversation privée). Lit les messages après
    `last_message_id` ; au premier passage, tout l'historique. URLs = entités
    Telegram (liens cachés inclus) + aperçu de lien + regex de secours.
+1 bis. **Ingestion X** (`app/x_ingest.py`) : API officielle X, OAuth 2.0
+   utilisateur (`dm.read tweet.read users.read offline.access`). Liste les
+   conversations actives depuis le dernier passage (`GET /2/chat/conversations`,
+   `start_time`), puis leurs événements du plus récent au plus ancien
+   (`GET /2/chat/conversations/{id}/events`) jusqu'au curseur. Les messages
+   sont chiffrés de bout en bout : `chatxdk` les déchiffre avec la clé privée
+   XChat du compte (`X_CHAT_PRIVATE_KEYS`, exportée une fois avec le PIN par
+   `scripts/x_login`), les changements de clé venant de
+   `meta.conversation_key_events`. URLs = texte + pièces jointes (post partagé
+   → `x.com/i/status/<id>`, fusionné avec le même tweet déjà connu ; carte de
+   lien). Les ids d'événements X sont des snowflakes : un seul curseur par fil,
+   avancé même sans lien. Coût ≈ 0,01 $ par événement : premier passage limité
+   à `X_BACKFILL_DAYS` (30), plafond `X_MAX_EVENTS_PER_POLL` (500) par cycle,
+   arrêt du cycle sur 402/429. Les messages passent ensuite par le même
+   `record_message` que Telegram.
 2. **Lecture** (`app/fetch.py`) : tweets via l'API publique **fxtwitter**
    (texte, auteur, date, tweet cité, sans clé) ; pages web via httpx + extraction
    légère (og:title, description, paragraphes).
@@ -92,6 +108,9 @@ STATS, SCIENCE, HEALTH, CULTURE, OTHER.
 - `ZENEWS_ALLOWED_EMAILS` restreint l'accès à une liste de comptes Google.
 - `TELEGRAM_SESSION` donne un **accès complet au compte Telegram** (toutes les
   conversations). Voir « Où héberger le worker » dans le README.
+- `X_CHAT_PRIVATE_KEYS` déchiffre **tous les DM X** du compte ; les jetons OAuth
+  X sont en base (`x_credentials`). Le PIN XChat n'est jamais stocké : il ne
+  sert qu'une fois, sur une machine privée, dans `scripts/x_login`.
 - Le contenu des pages est une donnée non fiable : le prompt le balise comme
   tel, et Codex tourne en sandbox read-only, sans session persistée.
 
