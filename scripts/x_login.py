@@ -37,7 +37,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 import httpx
 
 from app.config import settings
-from app.x_ingest import API, SCOPES, XApi, _token_request
+from app.x_ingest import API, SCOPES, XApi, XApiError, _token_request
 from scripts.telegram_login import ENV_PATH, upsert_env
 
 # La page n'a pas besoin d'exister : seule l'adresse finale (avec ?code=…) compte.
@@ -83,15 +83,30 @@ def oauth(http: httpx.Client, redirect_uri: str) -> dict:
         raise SystemExit("X_CLIENT_ID manquant dans .env (console.x.com → Keys and tokens).")
     verifier, challenge = pkce_pair()
     state = secrets.token_urlsafe(16)
-    print("1. Ouvre cette adresse, connecté au compte X à lire, et autorise :\n")
+    print("1. Ouvre cette adresse, connectée au compte X à lire, et autorise :\n")
     print("   " + authorize_url(settings.x_client_id, redirect_uri, state, challenge) + "\n")
+    print("   ⏱  Le code de la page de rappel expire en 30 SECONDES : aie le terminal prêt,")
+    print("      et colle l'adresse dès que la page s'affiche.\n")
     code = code_from_redirect(input("2. Colle ici l'adresse de la page de rappel : "), state)
-    token = _token_request(http, {
-        "grant_type": "authorization_code",
-        "code": code,
-        "redirect_uri": redirect_uri,
-        "code_verifier": verifier,
-    })
+    try:
+        token = _token_request(http, {
+            "grant_type": "authorization_code",
+            "code": code,
+            "redirect_uri": redirect_uri,
+            "code_verifier": verifier,
+        })
+    except XApiError as e:
+        msg = str(e)
+        if "authorization code" in msg:
+            raise SystemExit("X refuse le code : expiré (30 s) ou déjà utilisé. Relance le "
+                             "script et colle l'adresse plus vite.") from None
+        if "redirect" in msg.lower():
+            raise SystemExit(f"L'URL de rappel ne correspond pas à celle déclarée dans la "
+                             f"console X ({redirect_uri}).") from None
+        if e.status == 401:
+            raise SystemExit("X refuse l'application : vérifie X_CLIENT_ID et "
+                             "X_CLIENT_SECRET dans .env.") from None
+        raise SystemExit(msg) from None
     if not token.get("refresh_token"):
         raise SystemExit("X n'a pas rendu de refresh_token : le scope offline.access manque.")
     return token
