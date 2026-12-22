@@ -5,12 +5,13 @@
 
 Prérequis : une application sur https://console.x.com avec OAuth 2.0 activé
 (type « Web App, Automated App or Bot » = client confidentiel), l'URL de rappel
-ci-dessous déclarée, et X_CLIENT_ID / X_CLIENT_SECRET dans .env. Des crédits
+https://zenews.ia-do-it.com/x-callback déclarée, et X_CLIENT_ID / X_CLIENT_SECRET dans .env. Des crédits
 prépayés sur le compte développeur (lecture d'un DM ≈ 0,01 $).
 
 Étapes :
 1. OAuth 2.0 PKCE : ouvrir l'URL affichée, autoriser, puis coller l'adresse de
-   la page de rappel (elle peut afficher une erreur, seule l'adresse compte).
+   la page de rappel (une page d'erreur ou de connexion Ze News : seule
+   l'adresse compte).
 2. Clé XChat : le PIN de la messagerie chiffrée est demandé UNE fois (saisie
    masquée) pour récupérer la clé privée du compte ; seule la clé exportée
    est gardée, jamais le PIN. Un PIN faux n'est JAMAIS réessayé tout seul :
@@ -39,7 +40,9 @@ from app.config import settings
 from app.x_ingest import API, SCOPES, XApi, _token_request
 from scripts.telegram_login import ENV_PATH, upsert_env
 
-DEFAULT_REDIRECT = "http://127.0.0.1:8765/callback"
+# La page n'a pas besoin d'exister : seule l'adresse finale (avec ?code=…) compte.
+# La console X refuse http://127.0.0.1 : on prend le domaine de Ze News.
+DEFAULT_REDIRECT = "https://zenews.ia-do-it.com/x-callback"
 
 
 def pkce_pair() -> tuple[str, str]:
@@ -62,6 +65,9 @@ def authorize_url(client_id: str, redirect_uri: str, state: str, challenge: str)
 
 def code_from_redirect(pasted: str, state: str) -> str:
     query = parse_qs(urlsplit(pasted.strip()).query)
+    # Non connectée à Ze News : le site renvoie vers /login?next=/x-callback?code=…
+    if "code" not in query and "error" not in query and query.get("next"):
+        query = parse_qs(urlsplit(query["next"][0]).query)
     if query.get("error"):
         raise SystemExit(f"Autorisation refusée par X : {query['error'][0]}")
     if query.get("state", [""])[0] != state:
