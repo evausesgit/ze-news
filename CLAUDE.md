@@ -31,4 +31,9 @@ endpoints) ; le garder synchronisé avec le code. Langue du projet : français.
 - Labels : liste fermée dans `app/labels.py`, dupliquée pour l'affichage dans
   `web/lib/api.ts` (`LABEL_NAMES`) — modifier les deux.
 - `TELEGRAM_SESSION` est un secret de niveau compte : jamais dans le dépôt, les
-  logs ou un fichier sur la machine partagée.
+  logs ou un fichier sur la machine partagée. Idem pour `X_CHAT_PRIVATE_KEYS`
+  (déchiffre tous les DM X) et les jetons OAuth X (`x_credentials` en base).
+- DM X = **API officielle** + `chatxdk` (`app/x_ingest.py`), jamais de scraping
+  par cookies. Le PIN XChat n'est jamais stocké ni réessayé automatiquement
+  (quelques essais seulement avant verrouillage définitif). Chaque événement lu
+  est facturé (~0,01 $) : garder le curseur et `X_MAX_EVENTS_PER_POLL`.

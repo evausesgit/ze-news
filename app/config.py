@@ -36,6 +36,23 @@ class Settings(BaseSettings):
     # Secret, jamais dans le dépôt ni sur une machine partagée.
     telegram_session: str = ""
 
+    # --- X (messagerie chiffrée XChat, API officielle, cf. scripts/x_login.py) ---
+    # Application OAuth 2.0 de console.x.com (client confidentiel : id + secret).
+    x_client_id: str = ""
+    x_client_secret: str = ""
+    # Jeton de rafraîchissement initial. X le fait tourner à chaque usage : le
+    # worker le recopie en base (table x_credentials) et n'utilise plus que
+    # celui-là, tant que cette variable ne change pas.
+    x_refresh_token: str = ""
+    # Clé privée XChat exportée (base64) + sa version : déchiffre TOUS les DM
+    # du compte. Secret de même niveau que TELEGRAM_SESSION.
+    x_chat_private_keys: str = ""
+    x_chat_key_version: str = ""
+    # Garde-fou de coût : X facture ~0,01 $ par événement lu.
+    x_max_events_per_poll: int = 500
+    # Premier passage d'un fil X : on ne remonte que N jours (pas tout l'historique).
+    x_backfill_days: int = 30
+
     # --- Codex CLI (résumé + label) ---
     codex_bin: str = "codex"
     codex_model: str = "gpt-5.6-luna"

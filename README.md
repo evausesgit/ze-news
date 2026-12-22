@@ -24,6 +24,33 @@ classés par label et thème, à lire en cartes swipables. Détails techniques :
    celle avec Yoann) et affiche `TELEGRAM_SESSION=…`. Coller cette valeur
    directement dans les variables d'environnement du déploiement.
 
+### 1 bis. Accès aux DM X (optionnel, une fois)
+
+Lecture des messages reçus dans la messagerie X (chiffrée, « XChat ») par
+l'**API officielle** — payante à l'usage, ~0,01 $ par message lu.
+
+1. Sur https://console.x.com : créer une application, acheter quelques crédits,
+   activer **OAuth 2.0** (type « Web App, Automated App or Bot »), déclarer
+   l'URL de rappel `http://127.0.0.1:8765/callback`, noter Client ID et
+   Client Secret.
+2. Avoir activé la messagerie chiffrée dans l'appli X (elle demande un PIN).
+3. Sur une machine **privée** :
+   ```bash
+   uv sync
+   X_CLIENT_ID=… X_CLIENT_SECRET=… uv run python -m scripts.x_login
+   ```
+   Le script affiche une adresse d'autorisation, demande l'adresse de la page
+   de rappel, puis **ton PIN XChat une seule fois** (saisie masquée) pour
+   exporter la clé de déchiffrement. Il écrit `X_REFRESH_TOKEN`,
+   `X_CHAT_PRIVATE_KEYS` et `X_CHAT_KEY_VERSION` dans `.env` (chmod 600), sans
+   les afficher. Les recopier, avec `X_CLIENT_ID` / `X_CLIENT_SECRET`, dans les
+   variables du worker. ⚠️ Un PIN faux n'est jamais réessayé : X n'accorde que
+   quelques essais avant de verrouiller la clé.
+4. Créer le fil (étape 4) avec `--chat x:@pseudo_x` (DM avec cette personne)
+   ou `--chat x:*` (toute la messagerie). Premier passage : 30 derniers jours
+   (`X_BACKFILL_DAYS`), puis seulement les nouveaux messages ; au plus
+   `X_MAX_EVENTS_PER_POLL` (500) événements facturés par cycle.
+
 ### 2. Connexion Google (Firebase)
 
 Créer un projet Firebase, activer « Authentication → Google », ajouter le
@@ -50,7 +77,7 @@ Codex résume les liens par lots de 20, les plus récents d'abord.
 ## Où héberger le worker
 
 `TELEGRAM_SESSION` ouvre **tout** ton compte Telegram, pas seulement la
-conversation avec Yoann. Sur une machine où d'autres personnes ont `sudo`, elles
+conversation avec Yoann (de même, `X_CHAT_PRIVATE_KEYS` déchiffre tous tes DM X). Sur une machine où d'autres personnes ont `sudo`, elles
 peuvent lire cette variable (`docker inspect`). Recommandation : faire tourner au
 moins le service `worker` sur une machine dont tu es seule administratrice.
 
