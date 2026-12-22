@@ -10,7 +10,8 @@ API officielle uniquement (console.x.com, facturée ~0,01 $ par événement lu) 
 
 Un fil X est un `Feed` dont la référence commence par « x: » :
 « x:@username » = la conversation avec cette personne, « x:* » = toute la
-messagerie. Le curseur `feeds.last_message_id` est l'id du dernier événement
+messagerie, « x:<id>-<id> » (ou « x:g<id> » pour un groupe) = une conversation
+précise, telle qu'elle apparaît dans l'adresse x.com/i/chat/<id>. Le curseur `feeds.last_message_id` est l'id du dernier événement
 lu : les ids d'événements X sont des snowflakes, croissants dans le temps, donc
 un seul curseur suffit même pour plusieurs conversations.
 
@@ -24,6 +25,7 @@ import base64
 import datetime as dt
 import hashlib
 import logging
+import re
 from collections.abc import Callable, Iterator
 from typing import Any, Protocol
 
@@ -318,6 +320,37 @@ def to_incoming(
     )
 
 
+_CHAT_URL = re.compile(r"^(?:https?://)?(?:www\.)?(?:x|twitter)\.com/i/chat/", re.IGNORECASE)
+_DIRECT_ID = re.compile(r"^(\d+)[-:](\d+)$")
+_GROUP_ID = re.compile(r"^g\d+$")
+
+
+def parse_ref(raw: str) -> tuple[str, str]:
+    """Référence d'un fil X → (genre, valeur).
+
+    « * » → ("all", "") ; « @pseudo » → ("user", "pseudo") ;
+    « 111-222 », « 111:222 » ou l'adresse x.com/i/chat/111-222 → ("conversation",
+    "111-222") ; « g123 » → ("conversation", "g123").
+    """
+    ref = raw.removeprefix("x:").strip()
+    ref = _CHAT_URL.sub("", ref).split("?")[0].strip("/")
+    if ref in ("*", ""):
+        return "all", ""
+    if m := _DIRECT_ID.match(ref):
+        return "conversation", f"{m.group(1)}-{m.group(2)}"
+    if _GROUP_ID.match(ref):
+        return "conversation", ref
+    return "user", ref.lstrip("@")
+
+
+def _same_conversation(a: str, b: str) -> bool:
+    """« 111-222 », « 111:222 » et « 222-111 » désignent la même conversation 1:1."""
+    da, db = _DIRECT_ID.match(a), _DIRECT_ID.match(b)
+    if da and db:
+        return set(da.groups()) == set(db.groups())
+    return a == b
+
+
 def collect_feed(
     feed: Feed,
     api: XApi,
@@ -333,7 +366,7 @@ def collect_feed(
     s'arrête, par conversation, au curseur du fil ; au premier passage, à
     `x_backfill_days`.
     """
-    ref = feed.telegram_chat.removeprefix("x:").strip()
+    kind, ref = parse_ref(feed.telegram_chat)
     cursor = feed.last_message_id or 0
     backfill = now - dt.timedelta(days=settings.x_backfill_days)
     if cursor == 0:
@@ -343,12 +376,23 @@ def collect_feed(
         since = max(backfill, (feed.last_polled_at or backfill) - dt.timedelta(hours=1))
         if since.tzinfo is None:
             since = since.replace(tzinfo=dt.UTC)
-    participants = None if ref in ("*", "") else [api.user_id(ref)]
+    participants = None
+    if kind == "user":
+        participants = [api.user_id(ref)]
+    elif kind == "conversation" and (m := _DIRECT_ID.match(ref)):
+        if me_id not in m.groups():
+            raise XApiError(403, f"la conversation {ref} n'appartient pas au compte connecté")
+        # Filtre sur l'autre participant : la liste ne renvoie alors que cette conversation.
+        participants = [uid for uid in m.groups() if uid != me_id] or [me_id]
 
     messages: dict[int, IncomingMessage] = {}
     read = 0
     newest = cursor
     for conv, names in api.conversations(since, participants):
+        # La liste sert de filtre « activité depuis le dernier passage » : sans
+        # elle, chaque cycle paierait au moins un événement déjà lu.
+        if kind == "conversation" and not _same_conversation(str(conv["id"]), ref):
+            continue
         token = None
         while read < budget:
             page = api.events(str(conv["id"]), max_results=budget - read, pagination_token=token)

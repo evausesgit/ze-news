@@ -46,8 +46,10 @@ l'**API officielle** — payante à l'usage, ~0,01 $ par message lu.
    les afficher. Les recopier, avec `X_CLIENT_ID` / `X_CLIENT_SECRET`, dans les
    variables du worker. ⚠️ Un PIN faux n'est jamais réessayé : X n'accorde que
    quelques essais avant de verrouiller la clé.
-4. Créer le fil (étape 4) avec `--chat x:@pseudo_x` (DM avec cette personne)
-   ou `--chat x:*` (toute la messagerie). Premier passage : 30 derniers jours
+4. Créer le fil (étape 4) avec `--chat x:@pseudo_x` (DM avec cette personne),
+   `--chat x:<id>-<id>` (une conversation précise : l'identifiant en fin
+   d'adresse `x.com/i/chat/…`, ou l'adresse entière) ou `--chat x:*` (toute
+   la messagerie). Premier passage : 30 derniers jours
    (`X_BACKFILL_DAYS`), puis seulement les nouveaux messages ; au plus
    `X_MAX_EVENTS_PER_POLL` (500) événements facturés par cycle.
 

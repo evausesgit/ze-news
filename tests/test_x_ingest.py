@@ -242,6 +242,47 @@ def test_all_conversations_feed_and_unknown_user(session, feeds):
     assert inconnu.last_polled_at is None
 
 
+def test_parse_ref():
+    from app.x_ingest import parse_ref
+
+    assert parse_ref("x:*") == ("all", "")
+    assert parse_ref("x:@yoann") == ("user", "yoann")
+    assert parse_ref("x:100-200") == ("conversation", "100-200")
+    assert parse_ref("x:100:200") == ("conversation", "100-200")
+    assert parse_ref("x:https://x.com/i/chat/100-200?s=1") == ("conversation", "100-200")
+    assert parse_ref("x:g123") == ("conversation", "g123")
+
+
+def test_conversation_id_feed_reads_only_that_conversation(session, feeds):
+    feed = Feed(name="Conv", telegram_chat="x:https://x.com/i/chat/200-100", last_message_id=0)
+    session.add(feed)
+    session.commit()
+    seen = []
+
+    class Api(FakeApi):
+        def conversations(self, since, participant_ids=None):
+            seen.append(participant_ids)
+            return super().conversations(since, participant_ids)
+
+    api = Api({
+        "100-200": [_event(2, "https://a.example")],
+        "100-300": [_event(3, "https://b.example")],
+    })
+    assert ingest_x(session, api=api, decrypt=fake_decrypt, now=NOW) == 1
+    assert seen == [[YOANN]]  # filtré sur l'autre participant, pas sur moi
+    assert api.reads == 1  # 100-300 n'est pas lue (ni facturée)
+    assert {link.canonical_url for link in session.scalars(select(Link))} == {"https://a.example"}
+
+
+def test_conversation_of_another_account_is_refused(session, feeds):
+    feed = Feed(name="Pas à moi", telegram_chat="x:300-400", last_message_id=0)
+    session.add(feed)
+    session.commit()
+    api = FakeApi({"300-400": [_event(1, "https://a.example")]})
+    assert ingest_x(session, api=api, decrypt=fake_decrypt, now=NOW) == 0
+    assert api.reads == 0 and feed.last_polled_at is None
+
+
 def test_no_x_feed_does_nothing(session, feeds):
     assert ingest_x(session, api=None, now=NOW) == 0  # pas d'appel réseau, pas d'erreur
 
