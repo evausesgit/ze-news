@@ -405,3 +405,16 @@ def test_exported_identity_matches_published_key():
 
 def test_scopes_are_read_only():
     assert x_ingest.SCOPES.split() == ["tweet.read", "users.read", "dm.read", "offline.access"]
+
+
+def test_login_reads_code_even_through_login_redirect():
+    from urllib.parse import quote
+
+    from scripts.x_login import code_from_redirect
+
+    direct = "https://zenews.ia-do-it.com/x-callback?state=st&code=abc"
+    assert code_from_redirect(direct, "st") == "abc"
+    via_login = "https://zenews.ia-do-it.com/login?next=" + quote("/x-callback?state=st&code=abc")
+    assert code_from_redirect(via_login, "st") == "abc"
+    with pytest.raises(SystemExit):
+        code_from_redirect("https://zenews.ia-do-it.com/x-callback?state=autre&code=abc", "st")

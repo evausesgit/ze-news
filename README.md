@@ -31,7 +31,7 @@ l'**API officielle** — payante à l'usage, ~0,01 $ par message lu.
 
 1. Sur https://console.x.com : créer une application, acheter quelques crédits,
    activer **OAuth 2.0** (type « Web App, Automated App or Bot »), déclarer
-   l'URL de rappel `http://127.0.0.1:8765/callback`, noter Client ID et
+   l'URL de rappel `https://zenews.ia-do-it.com/x-callback`, noter Client ID et
    Client Secret.
 2. Avoir activé la messagerie chiffrée dans l'appli X (elle demande un PIN).
 3. Sur une machine **privée** :
