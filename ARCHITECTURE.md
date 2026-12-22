@@ -32,7 +32,7 @@ Seul `web` est exposé.
 | Table | Rôle |
 |---|---|
 | `users` | Compte Google (firebase_uid, email), langue par défaut des cartes (`en`) |
-| `feeds` | Une conversation surveillée + curseur `last_message_id`. Telegram : `telegram_chat` = @username / id ; X : préfixe `x:` (`x:@username` ou `x:*`) |
+| `feeds` | Une conversation surveillée + curseur `last_message_id`. Telegram : `telegram_chat` = @username / id ; X : préfixe `x:` (`x:@username`, `x:<id>-<id>` = une conversation comme dans `x.com/i/chat/…`, ou `x:*`) |
 | `feed_members` | Qui voit quel fil (`owner` / `member`) |
 | `links` | Le lien, dédoublonné par `canonical_url`, avec résumé EN/FR, label, statut (`pending`, `done`, `failed`, `dormant`) |
 | `link_themes` | Thèmes libres (minuscules, anglais), 1 à 4 par lien |

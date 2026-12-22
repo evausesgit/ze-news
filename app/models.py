@@ -58,7 +58,8 @@ class Feed(Base):
     name: Mapped[str] = mapped_column(String(200))
     # Référence de la conversation. Telegram : @username, lien t.me ou id
     # numérique. X : préfixe « x: » — « x:@username » (DM avec cette personne)
-    # ou « x:* » (toute la messagerie X). Cf. `Feed.source`.
+    # « x:<id>-<id> » (une conversation, cf. x.com/i/chat/…) ou « x:* » (toute
+    # la messagerie X). Cf. `Feed.source` et `x_ingest.parse_ref`.
     telegram_chat: Mapped[str] = mapped_column(String(200), unique=True)
     # Curseur d'ingestion : dernier message déjà lu (id Telegram, ou id
     # d'événement X — des snowflakes, croissants dans le temps).

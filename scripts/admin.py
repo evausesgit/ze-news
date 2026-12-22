@@ -49,7 +49,8 @@ def main() -> None:
     a = sub.add_parser("add-feed")
     a.add_argument("--name", required=True)
     a.add_argument("--chat", required=True, help="Telegram : @username, t.me/… ou id numérique ; "
-                   "X : x:@username (DM avec cette personne) ou x:* (toute la messagerie)")
+                   "X : x:@username (DM avec cette personne), x:<id>-<id> (une conversation, "
+                   "cf. x.com/i/chat/<id>) ou x:* (toute la messagerie)")
     a.add_argument("--owner", required=True, help="email Google du propriétaire")
     m = sub.add_parser("add-member")
     m.add_argument("--feed", required=True)
