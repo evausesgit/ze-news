@@ -1,6 +1,7 @@
 """Administration des fils et de leurs membres.
 
     uv run python -m scripts.admin add-feed --name Yoann --chat @yoann_username --owner eva@example.com
+    uv run python -m scripts.admin add-feed --name "Yoann (X)" --chat x:@yoann_sur_x --owner eva@example.com
     uv run python -m scripts.admin add-member --feed Yoann --email ami@example.com
     uv run python -m scripts.admin list
 
@@ -47,7 +48,9 @@ def main() -> None:
     sub = p.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("add-feed")
     a.add_argument("--name", required=True)
-    a.add_argument("--chat", required=True, help="@username, t.me/… ou id numérique")
+    a.add_argument("--chat", required=True, help="Telegram : @username, t.me/… ou id numérique ; "
+                   "X : x:@username (DM avec cette personne), x:<id>-<id> (une conversation, "
+                   "cf. x.com/i/chat/<id>) ou x:* (toute la messagerie)")
     a.add_argument("--owner", required=True, help="email Google du propriétaire")
     m = sub.add_parser("add-member")
     m.add_argument("--feed", required=True)

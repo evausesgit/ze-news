@@ -54,6 +54,12 @@ def get_or_create_link(session: Session, url: str) -> Link | None:
     if parsed is None:
         return None
     link = session.scalar(select(Link).where(Link.canonical_url == parsed.canonical))
+    if link is None and parsed.kind == "tweet" and parsed.tweet_user == "i":
+        # x.com/i/status/<id> (post partagé dans un DM X, sans auteur) : même
+        # tweet qu'un x.com/<auteur>/status/<id> déjà connu.
+        link = session.scalar(
+            select(Link).where(Link.canonical_url.like(f"https://x.com/%/status/{parsed.tweet_id}"))
+        )
     if link is None:
         link = Link(
             canonical_url=parsed.canonical,
@@ -163,6 +169,9 @@ async def _ingest_async(session: Session) -> int:
         for feed in session.scalars(select(Feed).order_by(Feed.id)):
             # Fils de démonstration (scripts/demo_seed) : pas de vraie conversation.
             if feed.telegram_chat.startswith("demo"):
+                continue
+            # Fils de messagerie X : lus par app/x_ingest.
+            if feed.source != "telegram":
                 continue
             try:
                 entity = await client.get_entity(_chat_ref(feed.telegram_chat))

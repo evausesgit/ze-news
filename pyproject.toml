@@ -13,6 +13,7 @@ dependencies = [
     "httpx>=0.28",
     "telethon>=1.36",
     "qrcode>=8.2",
+    "chatxdk>=0.8.4",
 ]
 
 [dependency-groups]
